@@ -2,73 +2,135 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<title>简繁转换器</title>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>简繁转换器</title>
+<style>
+*{
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+body {
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background-color: #f7f8fa;
+    color: #222;
+    max-width: 920px;
+    margin: 40px auto;
+    padding: 0 20px;
+}
+h2 {
+    text-align: center;
+    margin-bottom: 24px;
+    color: #1f2937;
+    font-weight: 600;
+}
+#status {
+    text-align: center;
+    margin-bottom:16px;
+    font-size:14px;
+}
+textarea {
+    width: 100%;
+    padding: 14px;
+    font-size: 16px;
+    border: 1px solid #d1d5db;
+    border-radius: 10px;
+    background: #fff;
+    outline: none;
+    transition: border 0.2s;
+    resize: vertical;
+}
+textarea:focus {
+    border-color: #0f3460;
+}
+.btns-wrap {
+    margin:14px 0;
+    display:flex;
+    flex-wrap:wrap;
+    gap:10px;
+}
+button {
+    padding:10px 18px;
+    border:none;
+    border-radius:8px;
+    cursor:pointer;
+    font-size:15px;
+    transition: all 0.2s ease;
+    background:#0f3460;
+    color:#fff;
+}
+button:hover:not(:disabled) {
+    background:#16487e;
+}
+button:disabled {
+    background:#748ca8;
+    cursor:not-allowed;
+    opacity:0.7;
+}
+.btn-secondary {
+    background:#334155;
+}
+.btn-secondary:hover:not(:disabled) {
+    background:#1e293b;
+}
+</style>
 </head>
-<body style="max-width:900px;margin:30px auto;padding:0 20px;font-family:system-ui;">
-<h2>简体 ⇋ 繁体转换</h2>
-<div id="loading">正在加载转换引擎，请稍候...</div>
-<textarea id="input" rows="12" style="width:100%;padding:10px;font-size:16px;" placeholder="粘贴文字在这里"></textarea>
-<div style="margin:10px 0;">
-<button id="btnTrad" onclick="toTrad()" disabled style="padding:8px 16px;margin:4px;">简体→标准繁体</button>
-<button id="btnHK" onclick="toHK()" disabled style="padding:8px 16px;margin:4px;">简体→香港繁体</button>
-<button id="btnSimp" onclick="toSimp()" disabled style="padding:8px 16px;margin:4px;">繁体→简体</button>
-<button onclick="copyResult()" style="padding:8px 16px;margin:4px;">复制结果</button>
-<button onclick="clearAll()" style="padding:8px 16px;margin:4px;">清空内容</button>
-</div>
-<textarea id="output" rows="12" style="width:100%;padding:10px;font-size:16px;" readonly></textarea>
+<body>
+<h2>简体 ⇋ 繁体转换工具</h2>
+<div id="status">⏳ 引擎加载中...</div>
 
-<!-- 使用unpkg稳定CDN，全局挂载 window.OpenCC -->
-<script src="https://unpkg.com/opencc-js@1.0.5/dist/browser/opencc.js"></script>
+<textarea id="input" rows="12" placeholder="在此粘贴需要转换的文本"></textarea>
+
+<div class="btns-wrap">
+    <button id="btnS2HK" onclick="runS2HK()" disabled>简体→香港繁体</button>
+    <button id="btnS2T" onclick="runS2T()" disabled>简体→标准繁体</button>
+    <button id="btnT2S" onclick="runT2S()" disabled>繁体→简体</button>
+    <button class="btn-secondary" onclick="copyResult()">复制结果</button>
+    <button class="btn-secondary" onclick="clearAll()">清空内容</button>
+</div>
+
+<textarea id="output" rows="12" readonly placeholder="转换结果将显示在这里"></textarea>
+
+<!-- opencc-js 固定1.4.1稳定版本 -->
+<script src="https://cdn.jsdelivr.net/npm/opencc-js@1.4.1/dist/umd/full.js"></script>
 <script>
 let s2t, s2hk, t2s;
-let engineReady = false;
+const inputDom = document.getElementById('input');
+const outputDom = document.getElementById('output');
+const statusDom = document.getElementById('status');
 
-async function initEngine() {
+window.addEventListener('load', async () => {
   try {
-    // 等待OpenCC初始化
-    const cc = await OpenCC();
-    s2t = await cc.ConverterFactory(cc.S2T);
-    s2hk = await cc.ConverterFactory(cc.S2HK);
-    t2s = await cc.ConverterFactory(cc.T2S);
+    s2t = OpenCC.Converter({ from: 'cn', to: 't' });
+    s2hk = OpenCC.Converter({ from: 'cn', to: 'hk' });
+    t2s = OpenCC.Converter({ from: 't', to: 'cn' });
 
-    engineReady = true;
-    document.getElementById('loading').innerText = "✅ 引擎就绪，可以开始转换";
-    document.getElementById('btnTrad').disabled = false;
-    document.getElementById('btnHK').disabled = false;
-    document.getElementById('btnSimp').disabled = false;
-  } catch (e) {
-    document.getElementById('loading').innerText = "❌ 引擎加载失败，请刷新页面";
-    console.error(e);
+    statusDom.textContent = "✅ 转换引擎就绪";
+    document.getElementById('btnS2T').disabled = false;
+    document.getElementById('btnS2HK').disabled = false;
+    document.getElementById('btnT2S').disabled = false;
+  } catch (err) {
+    statusDom.textContent = "❌ 引擎加载失败，请刷新页面";
+    console.error(err);
   }
-}
+});
 
-function toTrad() {
-  if (!engineReady) return alert("请等待引擎加载完成");
-  output.value = s2t(input.value);
+function runS2T() {
+  outputDom.value = s2t(inputDom.value);
 }
-function toHK() {
-  if (!engineReady) return alert("请等待引擎加载完成");
-  output.value = s2hk(input.value);
+function runS2HK() {
+  outputDom.value = s2hk(inputDom.value);
 }
-function toSimp() {
-  if (!engineReady) return alert("请等待引擎加载完成");
-  output.value = t2s(input.value);
+function runT2S() {
+  outputDom.value = t2s(inputDom.value);
 }
 function copyResult() {
-  navigator.clipboard.writeText(output.value).then(() => alert("已复制！"));
+  navigator.clipboard.writeText(outputDom.value).then(() => alert("✅ 结果已复制剪贴板"));
 }
 function clearAll() {
-  input.value = "";
-  output.value = "";
+  inputDom.value = "";
+  outputDom.value = "";
 }
-
-// 提前获取dom元素
-const input = document.getElementById('input');
-const output = document.getElementById('output');
-
-// 启动初始化
-initEngine();
 </script>
 </body>
 </html>
