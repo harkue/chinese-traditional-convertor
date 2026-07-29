@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>简繁转换器</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+</head>
+<body style="max-width:900px;margin:30px auto;padding:0 20px;font-family:system-ui;">
+<h2>简体 ⇋ 繁体转换</h2>
+<textarea id="input" rows="12" style="width:100%;padding:10px;font-size:16px;" placeholder="粘贴文字在这里"></textarea>
+<div style="margin:10px 0;">
+<button onclick="toTrad()" style="padding:8px 16px;margin:4px;">简体→标准繁体</button>
+<button onclick="toHK()" style="padding:8px 16px;margin:4px;">简体→香港繁体</button>
+<button onclick="toSimp()" style="padding:8px 16px;margin:4px;">繁体→简体</button>
+<button onclick="copyResult()" style="padding:8px 16px;margin:4px;">复制结果</button>
+</div>
+<textarea id="output" rows="12" style="width:100%;padding:10px;font-size:16px;" readonly></textarea>
+
+<script src="https://cdn.jsdelivr.net/npm/opencc-js@1.0.5/dist/opencc.min.js"></script>
+<script>
+const {OpenCC} = opencc;
+let s2t, s2hk, t2s;
+
+OpenCC().then(async (cc)=>{
+  s2t = await cc.ConverterFactory(cc.S2T);
+  s2hk = await cc.ConverterFactory(cc.S2HK);
+  t2s = await cc.ConverterFactory(cc.T2S);
+});
+
+function toTrad(){
+  document.getElementById('output').value = s2t(document.getElementById('input').value);
+}
+function toHK(){
+  document.getElementById('output').value = s2hk(document.getElementById('input').value);
+}
+function toSimp(){
+  document.getElementById('output').value = t2s(document.getElementById('input').value);
+}
+function copyResult(){
+  const val = document.getElementById('output').value;
+  navigator.clipboard.writeText(val).then(()=>alert("已复制！"));
+}
+</script>
+</body>
+</html>
