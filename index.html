@@ -7,39 +7,68 @@
 </head>
 <body style="max-width:900px;margin:30px auto;padding:0 20px;font-family:system-ui;">
 <h2>简体 ⇋ 繁体转换</h2>
+<div id="loading">正在加载转换引擎，请稍候...</div>
 <textarea id="input" rows="12" style="width:100%;padding:10px;font-size:16px;" placeholder="粘贴文字在这里"></textarea>
 <div style="margin:10px 0;">
-<button onclick="toTrad()" style="padding:8px 16px;margin:4px;">简体→标准繁体</button>
-<button onclick="toHK()" style="padding:8px 16px;margin:4px;">简体→香港繁体</button>
-<button onclick="toSimp()" style="padding:8px 16px;margin:4px;">繁体→简体</button>
+<button id="btnTrad" onclick="toTrad()" disabled style="padding:8px 16px;margin:4px;">简体→标准繁体</button>
+<button id="btnHK" onclick="toHK()" disabled style="padding:8px 16px;margin:4px;">简体→香港繁体</button>
+<button id="btnSimp" onclick="toSimp()" disabled style="padding:8px 16px;margin:4px;">繁体→简体</button>
 <button onclick="copyResult()" style="padding:8px 16px;margin:4px;">复制结果</button>
+<button onclick="clearAll()" style="padding:8px 16px;margin:4px;">清空内容</button>
 </div>
 <textarea id="output" rows="12" style="width:100%;padding:10px;font-size:16px;" readonly></textarea>
 
-<script src="https://cdn.jsdelivr.net/npm/opencc-js@1.0.5/dist/opencc.min.js"></script>
+<!-- 使用unpkg稳定CDN，全局挂载 window.OpenCC -->
+<script src="https://unpkg.com/opencc-js@1.0.5/dist/browser/opencc.js"></script>
 <script>
-const {OpenCC} = opencc;
 let s2t, s2hk, t2s;
+let engineReady = false;
 
-OpenCC().then(async (cc)=>{
-  s2t = await cc.ConverterFactory(cc.S2T);
-  s2hk = await cc.ConverterFactory(cc.S2HK);
-  t2s = await cc.ConverterFactory(cc.T2S);
-});
+async function initEngine() {
+  try {
+    // 等待OpenCC初始化
+    const cc = await OpenCC();
+    s2t = await cc.ConverterFactory(cc.S2T);
+    s2hk = await cc.ConverterFactory(cc.S2HK);
+    t2s = await cc.ConverterFactory(cc.T2S);
 
-function toTrad(){
-  document.getElementById('output').value = s2t(document.getElementById('input').value);
+    engineReady = true;
+    document.getElementById('loading').innerText = "✅ 引擎就绪，可以开始转换";
+    document.getElementById('btnTrad').disabled = false;
+    document.getElementById('btnHK').disabled = false;
+    document.getElementById('btnSimp').disabled = false;
+  } catch (e) {
+    document.getElementById('loading').innerText = "❌ 引擎加载失败，请刷新页面";
+    console.error(e);
+  }
 }
-function toHK(){
-  document.getElementById('output').value = s2hk(document.getElementById('input').value);
+
+function toTrad() {
+  if (!engineReady) return alert("请等待引擎加载完成");
+  output.value = s2t(input.value);
 }
-function toSimp(){
-  document.getElementById('output').value = t2s(document.getElementById('input').value);
+function toHK() {
+  if (!engineReady) return alert("请等待引擎加载完成");
+  output.value = s2hk(input.value);
 }
-function copyResult(){
-  const val = document.getElementById('output').value;
-  navigator.clipboard.writeText(val).then(()=>alert("已复制！"));
+function toSimp() {
+  if (!engineReady) return alert("请等待引擎加载完成");
+  output.value = t2s(input.value);
 }
+function copyResult() {
+  navigator.clipboard.writeText(output.value).then(() => alert("已复制！"));
+}
+function clearAll() {
+  input.value = "";
+  output.value = "";
+}
+
+// 提前获取dom元素
+const input = document.getElementById('input');
+const output = document.getElementById('output');
+
+// 启动初始化
+initEngine();
 </script>
 </body>
 </html>
